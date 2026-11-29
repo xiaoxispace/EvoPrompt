@@ -154,7 +154,7 @@ def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, d
       scored_population = population_fitness_func(population, scored_population)  # operate on the existing scored_population to update fitness scores
 
       if store_results is not None and e % interval == 0:
-        store_results(scored_population)
+        store_results(scored_population, e)
 
       # log fitness statistics to wandb
       wandb.log({

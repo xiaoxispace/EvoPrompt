@@ -41,7 +41,7 @@ def evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes):
 
 
 def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, genes, device='cuda'):
-  def store_results_wrapper(scored_population):
+  def store_results_wrapper(scored_population, epoch):
     # a wrapper warps necessary arguments for storing results, including the tokenizer, config, and output path
     i_with_max_f = int(torch.argmax(scored_population[:, -1]).item())
     best_fit_prompt = tokenizer.decode(scored_population[i_with_max_f, :d].to(torch.int64).tolist())
@@ -57,11 +57,11 @@ def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, gene
     output["best-fit-prompt"] = best_fit_prompt
     output["best-fit-prompt-output"] = best_fit_prompt_output
     output["device"] = device
-    store_output(output, output_path / f"n{n}-d{d}-g{gen}.json")
+    store_output(output, output_path / f"n{n}-d{d}-g{epoch}.json")
     return None
 
   population_fitness = get_population_fitness_func(model, tokenizer)
-  _ = genetic_algorithm_tensor(n, d, gen, genes, population_fitness, device=device, store_results=store_results_wrapper)
+  _ = genetic_algorithm_tensor(n, d, gen, genes, population_fitness, device=device, interval=100, store_results=store_results_wrapper)
 
 
 if __name__ == "__main__":

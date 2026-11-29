@@ -158,7 +158,7 @@ def test_genetic_algorithm_tensor_store_results_on_the_fly(deterministic_result)
     return scored_population
 
   store_results_calls = []
-  def store_results_wrapper(scored_population):
+  def store_results_wrapper(scored_population, epoch):
     nonlocal store_results_calls
     store_results_calls.append(scored_population.clone())
 

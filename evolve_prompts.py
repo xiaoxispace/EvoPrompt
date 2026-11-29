@@ -41,25 +41,27 @@ def evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes):
 
 
 def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, genes, device='cuda'):
+  def store_results_wrapper(scored_population):
+    # a wrapper warps necessary arguments for storing results, including the tokenizer, config, and output path
+    i_with_max_f = int(torch.argmax(scored_population[:, -1]).item())
+    best_fit_prompt = tokenizer.decode(scored_population[i_with_max_f, :d].to(torch.int64).tolist())
+    best_fit_prompt_output = tokenizer.decode(scored_population[i_with_max_f, d:4*d].to(torch.int64).tolist())
+
+    output = copy.deepcopy(config)
+    output["average-f"] = torch.mean(scored_population[:, -1]).item()
+    output["median-f"] = torch.median(scored_population[:, -1]).item()
+    output["std-f"] = torch.std(scored_population[:, -1]).item()
+    output["max-f"] = scored_population[i_with_max_f, -1].item()
+    output["fitness-scores"] = scored_population[:, -1].tolist()
+    output["fitness-function"] = proportion_of_nonspace_symbols.__name__
+    output["best-fit-prompt"] = best_fit_prompt
+    output["best-fit-prompt-output"] = best_fit_prompt_output
+    output["device"] = device
+    store_output(output, output_path / f"n{n}-d{d}-g{gen}.json")
+    return None
+
   population_fitness = get_population_fitness_func(model, tokenizer)
-  scored_population = genetic_algorithm_tensor(n, d, gen, genes, population_fitness, device=device)
-
-  i_with_max_f = int(torch.argmax(scored_population[:, -1]).item())
-  best_fit_prompt = tokenizer.decode(scored_population[i_with_max_f, :d].to(torch.int64).tolist())
-  best_fit_prompt_output = tokenizer.decode(scored_population[i_with_max_f, d:4*d].to(torch.int64).tolist())
-
-  output = copy.deepcopy(config)
-  output["average-f"] = torch.mean(scored_population[:, -1]).item()
-  output["median-f"] = torch.median(scored_population[:, -1]).item()
-  output["std-f"] = torch.std(scored_population[:, -1]).item()
-  output["max-f"] = scored_population[i_with_max_f, -1].item()
-  output["fitness-scores"] = scored_population[:, -1].tolist()
-  output["fitness-function"] = proportion_of_nonspace_symbols.__name__
-  output["best-fit-prompt"] = best_fit_prompt
-  output["best-fit-prompt-output"] = best_fit_prompt_output
-  output["device"] = device
-
-  store_output(output, output_path / f"n{n}-d{d}-g{gen}.json")
+  _ = genetic_algorithm_tensor(n, d, gen, genes, population_fitness, device=device, store_results=store_results_wrapper)
 
 
 if __name__ == "__main__":

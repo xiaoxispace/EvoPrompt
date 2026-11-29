@@ -136,3 +136,31 @@ def test_genetic_algorithm_tensor_basic(deterministic_result):
   assert scored_population.shape == (n, D)
   assert torch.all(scored_population[:, 4*d] == torch.sum(scored_population[:, d:4*d], dim=1))
   assert torch.all(torch.isin(scored_population[:, 0:4*d], genes))
+
+
+def test_genetic_algorithm_tensor_store_results_on_the_fly(deterministic_result):
+  device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+  n = 9
+  d = 12
+  D = d*4 + 1
+  num_of_gen = 30
+  genes = torch.arange(10, 21, device=device)
+  setup_wandb({}, False, "None")
+
+  def population_fitness_func(population, scored_population=None):
+    n, D = population.shape
+    d = (D - 1) // 4
+    scored_population = population.clone().to(torch.float32) if scored_population is None else scored_population
+    indices = torch.randint(0, d, (n, 3*d), device=population.device)
+    scored_population[:, d:4*d] = scored_population[:, 0:d].gather(1, indices)
+    scored_population[:, 4*d] = torch.sum(scored_population[:, d:4*d], dim=1)
+
+    return scored_population
+
+  store_results_calls = []
+  def store_results_wrapper(scored_population):
+    nonlocal store_results_calls
+    store_results_calls.append(scored_population.clone())
+
+  _ = genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, device=device, interval=10, store_results=store_results_wrapper)
+  assert len(store_results_calls) == 3 # ensure that store_results was called the exact number of times

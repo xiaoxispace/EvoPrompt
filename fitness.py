@@ -8,7 +8,7 @@ from utils.utils import proportion_of_nonspace_symbols
 def get_population_fitness_func(model, tokenizer):
   def population_fitness(population, scored_population=None):
     n, D = population.shape
-    d = (D-1) // 4  # the prompt size
+    d = D // 5  # the prompt size
     generate_tensor(model, population, start=d, length=3*d)  # population[:, d:4*d] are modified in-place
     # create a separate tensor for storing fitness scores in float tensor
     if scored_population is None:

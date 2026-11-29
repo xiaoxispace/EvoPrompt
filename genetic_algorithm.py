@@ -119,7 +119,7 @@ def mutate_tensor(scored_population, genes):
     return scored_population
 
 
-def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, device='cuda'):
+def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, device='cuda', interval=100, store_results=None):
   genes = torch.as_tensor(  # genes is just a set (or list) of token indices in vocab; convert to tensor for vectorized operations
     genes,
     dtype=torch.int64,
@@ -152,6 +152,9 @@ def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, d
       # iterate to the next generation
       population[:, 0:d] = scored_population.to(torch.int64)[:, 0:d]
       scored_population = population_fitness_func(population, scored_population)  # operate on the existing scored_population to update fitness scores
+
+      if store_results is not None and e % interval == 0:
+        store_results(scored_population, e)
 
       # log fitness statistics to wandb
       wandb.log({

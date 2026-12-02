@@ -128,6 +128,8 @@ def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, d
   D = d*5
   population = create_population_tensor(n, D, genes, device=device)  # extra dimensions as placeholders for outputs and fitness scores
   scored_population = population_fitness_func(population)
+  if store_results is not None:
+    store_results(scored_population, 0)
   wandb.log({
     "average-f": torch.mean(scored_population[:, -1]).item(),
     "median-f": torch.median(scored_population[:, -1]).item(),

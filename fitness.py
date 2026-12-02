@@ -17,6 +17,7 @@ def get_population_fitness_func(model, tokenizer):
     for i in range(n):
         output_token_ids = population[i, d:4*d]
         output_text = tokenizer.decode(output_token_ids.tolist())
+        scored_population[i, d:4*d] = population[i, d:4*d].to(torch.float32)
         scored_population[i, -1] = proportion_of_nonspace_symbols(output_text)
     return scored_population
   return population_fitness

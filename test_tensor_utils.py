@@ -11,7 +11,7 @@ def test_create_population_tensor():
   device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
   n = 6
   d = 8
-  D = d*4 + 1
+  D = d*5
   _, tokenizer, _ = prepare_model(MODEL_PATH)
   genes = torch.arange(tokenizer.vocab_size, device=device)
   population = create_population_tensor(n, D, genes, device)
@@ -23,7 +23,7 @@ def test_generate_tensor():
   device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
   n = 6
   d = 8
-  D = d*4 + 1
+  D = d*5
   model, tokenizer, _ = prepare_model(MODEL_PATH)
   population = torch.randint(0, tokenizer.vocab_size, (n, D), device=device)
   original = population.clone()

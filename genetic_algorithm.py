@@ -53,8 +53,8 @@ def genetic_algorithm(n, d, num_of_gen, genes, fitness_func):
   return population
 
 
-def select_tensor(scored_population):
-  sorted_pop = scored_population[scored_population[:, -1].argsort(descending=True)]
+def select_tensor(scored_population, col=-1):
+  sorted_pop = scored_population[scored_population[:, col].argsort(descending=True)]
   return sorted_pop
 
 
@@ -62,7 +62,7 @@ def crossover_tensor(parents_pool, scored_population):
   n, D = scored_population.shape
   p = len(parents_pool)
   k = n - p
-  d = (D-1) // 4  # the prompt size
+  d = D // 5  # the prompt size
 
   if k == 0:
     return scored_population
@@ -94,7 +94,7 @@ def crossover_tensor(parents_pool, scored_population):
 
 def mutate_tensor(scored_population, genes):
     n, D = scored_population.shape
-    d = (D-1) // 4  # the prompt size
+    d = D // 5  # the prompt size
     device = scored_population.device
 
     # Randomly select individuals (50% probability)
@@ -125,9 +125,11 @@ def genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, d
     dtype=torch.int64,
     device=device
   )
-  D = d*4+1
+  D = d*5
   population = create_population_tensor(n, D, genes, device=device)  # extra dimensions as placeholders for outputs and fitness scores
   scored_population = population_fitness_func(population)
+  if store_results is not None:
+    store_results(scored_population, 0)
   wandb.log({
     "average-f": torch.mean(scored_population[:, -1]).item(),
     "median-f": torch.median(scored_population[:, -1]).item(),

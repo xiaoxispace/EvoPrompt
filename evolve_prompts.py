@@ -89,7 +89,7 @@ if __name__ == "__main__":
 
   if device == 'cpu':
     model.to(device)
-    evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes, device=device)
+    evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes)
   else:
     model.to(device)
     evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, genes, device=device)

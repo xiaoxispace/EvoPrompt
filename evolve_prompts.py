@@ -40,7 +40,7 @@ def evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes):
   store_output(output, output_path / f"n{n}-d{d}-g{gen}.json")
 
 
-def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, device='cuda'):
+def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, mutation_percentage, device='cuda'):
   def store_results_wrapper(scored_population, epoch):
     # a wrapper warps necessary arguments for storing results, including the tokenizer, config, and output path
     i_with_max_f = int(torch.argmax(scored_population[:, -1]).item())
@@ -61,7 +61,7 @@ def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, g
     return None
 
   population_fitness = get_population_fitness_func(model, tokenizer)
-  _ = genetic_algorithm_tensor(n, d, k, gen, genes, population_fitness, device=device, interval=100, store_results=store_results_wrapper)
+  _ = genetic_algorithm_tensor(n, d, k, gen, genes, population_fitness, mutation_percentage=mutation_percentage, device=device, interval=100, store_results=store_results_wrapper)
 
 
 if __name__ == "__main__":
@@ -82,6 +82,7 @@ if __name__ == "__main__":
   seed = config["seeds"][0]
   gen = config["gen"]
   mutation_rates = config["mutation-rates"]
+  mutation_percentage = config["mutation-percentage"]
   del config["mutation-rates"]  # mutation times k is reported individually in the config for each run
   genes = list(tokenizer.vocab_to_ind.values())
   set_seed(seed)
@@ -96,4 +97,4 @@ if __name__ == "__main__":
       config["k"] = k
       setup_wandb(config, enable_wandb, "genetic-algorithm")
       print("Config: ", json.dumps(config, indent=2))
-      evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, device=device)
+      evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, mutation_percentage, device=device)

@@ -93,12 +93,12 @@ def crossover_tensor(parents_pool, scored_population):
 
 
 def mutate_tensor(scored_population, genes, max_times):
-    n, D = scored_population.shape
+    n_prime, D = scored_population.shape
     d = D // 5  # the prompt size
     device = scored_population.device
 
     # Randomly select individuals (50% probability)
-    rows = torch.where(torch.rand(n, device=device) > 0.5)[0]
+    rows = torch.where(torch.rand(n_prime, device=device) > 0.5)[0]
 
     # Same number of mutations for all selected individuals
     times = torch.randint(1, min(max_times, d) + 1, (1,)).item()
@@ -119,7 +119,7 @@ def mutate_tensor(scored_population, genes, max_times):
     return scored_population
 
 
-def genetic_algorithm_tensor(n, d, k, num_of_gen, genes, population_fitness_func, device='cuda', interval=100, store_results=None):
+def genetic_algorithm_tensor(n, d, k, num_of_gen, genes, population_fitness_func, device='cuda', interval=100, store_results=None, mutation_percentage=1.0):
   genes = torch.as_tensor(  # genes is just a set (or list) of token indices in vocab; convert to tensor for vectorized operations
     genes,
     dtype=torch.int64,
@@ -149,7 +149,8 @@ def genetic_algorithm_tensor(n, d, k, num_of_gen, genes, population_fitness_func
       crossover_tensor(selected_pop, scored_population)
 
       pbar.set_description("Mutation")
-      mutate_tensor(scored_population, genes, max_times=k)
+      mutation_start = int((1 - mutation_percentage) * len(scored_population))
+      mutate_tensor(scored_population[mutation_start:, :], genes, max_times=k)
 
       # iterate to the next generation
       population[:, 0:d] = scored_population.to(torch.int64)[:, 0:d]

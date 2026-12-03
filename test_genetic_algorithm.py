@@ -107,7 +107,7 @@ def test_mutate_tensor(deterministic_result):
   original = scored_population.clone()
 
   genes = torch.tensor([-1, -2, -3, -4, -5, -6, -7, -8, -9], device=device)  # mutate only with negative numbers for identifying mutations
-  mutate_tensor(scored_population, genes=genes)
+  mutate_tensor(scored_population, genes=genes, max_times=10)
   mutate_mask = (scored_population < 0).any(dim=1).to(device)
   mutated_individuals = scored_population[mutate_mask]
   target_mutations = torch.sum((mutated_individuals < 0)[0]).item()  # the num of mutations of the first mutated individual
@@ -116,12 +116,47 @@ def test_mutate_tensor(deterministic_result):
   assert torch.all(scored_population[:, d:] == original[:, d:])  # the outputs and scores are not mutated
 
 
+def test_mutate_tensor_partial_scored_population(deterministic_result):
+  device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+  n = 12
+  d = 5
+  D = d*5
+  max_times = 3
+  scored_population = torch.randint(0, 10,(n, D), device=device)
+  original = scored_population.clone()
+
+  genes = torch.tensor([-1, -2, -3, -4, -5, -6, -7, -8, -9], device=device)  # mutate only with negative numbers for identifying mutations
+  mutate_tensor(scored_population[3: , :], genes=genes, max_times=max_times)
+
+  # assert that the first 3 rows are not mutated
+  assert torch.all(scored_population[:3, :] == original[:3, :])
+  # assert that the outputs and scores are not mutated
+  assert torch.all(scored_population[3:, d:] == original[3:, d:])
+
+  # Identify mutations
+  prompts = scored_population[3:, :d]
+  mutation_mask = prompts != original[3:, :d]
+  mutation_counts = mutation_mask.sum(dim=1)
+
+  # Assert that no individual exceeds max_times mutations
+  assert torch.all(mutation_counts <= max_times)
+
+  # Assert that all selected individuals have the same mutation count
+  selected_counts = mutation_counts[mutation_counts > 0]
+  if selected_counts.numel() > 0:
+      assert torch.all(selected_counts == selected_counts[0])
+
+  # Assert that all replacement genes belong to the gene pool
+  assert torch.all(torch.isin(prompts[mutation_mask], genes))
+
+
 def test_genetic_algorithm_tensor_basic(deterministic_result):
   device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
   n = 9
   d = 12
   D = d*5
   num_of_gen = 30
+  k = 10
   genes = torch.arange(10, 21, device=device)  # genes are 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
   setup_wandb({}, False, "None")
 
@@ -138,7 +173,7 @@ def test_genetic_algorithm_tensor_basic(deterministic_result):
 
     return scored_population
 
-  scored_population = genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, device=device)
+  scored_population = genetic_algorithm_tensor(n, d, k, num_of_gen, genes, population_fitness_func, device=device)
   assert scored_population.shape == (n, D)
   assert torch.all(scored_population[:, 4*d] == torch.sum(scored_population[:, d:4*d], dim=1))
   assert torch.all(torch.isin(scored_population[:, 0:4*d], genes))
@@ -150,6 +185,7 @@ def test_genetic_algorithm_tensor_store_results_on_the_fly(deterministic_result)
   d = 12
   D = d*5
   num_of_gen = 30
+  k = 10
   genes = torch.arange(10, 21, device=device)
   setup_wandb({}, False, "None")
 
@@ -168,5 +204,5 @@ def test_genetic_algorithm_tensor_store_results_on_the_fly(deterministic_result)
     nonlocal store_results_calls
     store_results_calls.append(scored_population.clone())
 
-  _ = genetic_algorithm_tensor(n, d, num_of_gen, genes, population_fitness_func, device=device, interval=10, store_results=store_results_wrapper)
-  assert len(store_results_calls) == 3 # ensure that store_results was called the exact number of times
+  _ = genetic_algorithm_tensor(n, d, k, num_of_gen, genes, population_fitness_func, device=device, interval=10, store_results=store_results_wrapper)
+  assert len(store_results_calls) == 4 # ensure that store_results was called the exact number of times 3 (calls during evolution) + 1 (the initial call)

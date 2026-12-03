@@ -40,7 +40,7 @@ def evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes):
   store_output(output, output_path / f"n{n}-d{d}-g{gen}.json")
 
 
-def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, genes, device='cuda'):
+def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, device='cuda'):
   def store_results_wrapper(scored_population, epoch):
     # a wrapper warps necessary arguments for storing results, including the tokenizer, config, and output path
     i_with_max_f = int(torch.argmax(scored_population[:, -1]).item())
@@ -57,11 +57,11 @@ def evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, gene
     output["best-fit-prompt"] = best_fit_prompt
     output["best-fit-prompt-output"] = best_fit_prompt_output
     output["device"] = device
-    store_output(output, output_path / f"n{n}-d{d}-g{epoch}.json")
+    store_output(output, output_path / f"n{n}-d{d}-k{k}-g{epoch}.json")
     return None
 
   population_fitness = get_population_fitness_func(model, tokenizer)
-  _ = genetic_algorithm_tensor(n, d, gen, genes, population_fitness, device=device, interval=100, store_results=store_results_wrapper)
+  _ = genetic_algorithm_tensor(n, d, k, gen, genes, population_fitness, device=device, interval=100, store_results=store_results_wrapper)
 
 
 if __name__ == "__main__":
@@ -77,19 +77,23 @@ if __name__ == "__main__":
   output_path = Path("outputs/ga")
 
   config = load_config(CONFIG_PATH, "ga")
-  setup_wandb(config, enable_wandb, "genetic-algorithm")
   n = config["n"]
   d = config["d"]
   seed = config["seeds"][0]
   gen = config["gen"]
+  mutation_rates = config["mutation-rates"]
+  del config["mutation-rates"]  # mutation times k is reported individually in the config for each run
   genes = list(tokenizer.vocab_to_ind.values())
   set_seed(seed)
-
-  print("Config: ", json.dumps(config, indent=2))
 
   if device == 'cpu':
     model.to(device)
     evolve_prompts(model, tokenizer, config, output_path, n, d, gen, genes)
   else:
     model.to(device)
-    evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, gen, genes, device=device)
+    for r in mutation_rates:
+      k = int(r * d)
+      config["k"] = k
+      setup_wandb(config, enable_wandb, "genetic-algorithm")
+      print("Config: ", json.dumps(config, indent=2))
+      evolve_prompts_tensor(model, tokenizer, config, output_path, n, d, k, gen, genes, device=device)

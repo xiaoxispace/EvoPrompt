@@ -13,7 +13,8 @@
   "ga": {
     "n": 100,
     "d": 384,
-    "mutation-rates": [0.1, 0.2, 0.3],
+    "mutation-rates": [0.026, 0.1, 0.2],
+    "mutation-percentage": 0.9,
     "gen": 1000,
     "seeds": [496]
   },
